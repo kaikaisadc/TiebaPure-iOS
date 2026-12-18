@@ -153,8 +153,7 @@ struct ForumListView: View {
                 .accessibilityHidden(true)
 
             TextField("搜索贴吧", text: $searchText)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
+                .keyboardType(.default)
                 .submitLabel(.search)
                 .accessibilityIdentifier("followed-forum-search-field")
 

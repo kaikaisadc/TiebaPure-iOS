@@ -46,8 +46,7 @@ struct ForumHubView: View {
             Section("打开贴吧") {
                 HStack(spacing: TiebaPureTheme.Spacing.sm) {
                     TextField("输入吧名", text: $forumInput)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
+                        .keyboardType(.default)
                         .submitLabel(.go)
                         .onSubmit { openForum(named: forumInput) }
 

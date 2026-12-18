@@ -969,8 +969,7 @@ private struct UserProfileEditSheet: View {
         Form {
             Section("昵称") {
                 TextField("请输入昵称", text: $nickname)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+                    .keyboardType(.default)
                     .accessibilityLabel("昵称")
                     .accessibilityIdentifier("user-profile-edit-nickname")
             }

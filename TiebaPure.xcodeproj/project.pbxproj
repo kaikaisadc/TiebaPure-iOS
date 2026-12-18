@@ -1094,10 +1094,11 @@
 				};
 			};
 			buildConfigurationList = C273DF5425DF46D7F5FEA976 /* Build configuration list for PBXProject "TiebaPure" */;
-			developmentRegion = en;
+			developmentRegion = "zh-Hans";
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
+				"zh-Hans",
 				en,
 			);
 			mainGroup = 9465B4EEAD3AD1DB2A62402D;

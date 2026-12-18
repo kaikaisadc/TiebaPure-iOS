@@ -2,6 +2,7 @@ name: TiebaPure
 options:
   minimumXcodeGenVersion: 2.45.0
   bundleIdPrefix: dev.infinityf4p
+  developmentLanguage: zh-Hans
   deploymentTarget:
     iOS: "16.7"
 packages:

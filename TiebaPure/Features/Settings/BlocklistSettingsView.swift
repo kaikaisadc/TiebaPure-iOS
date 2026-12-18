@@ -74,8 +74,7 @@ struct BlocklistSettingsView: View {
         Section {
             HStack(spacing: TiebaPureTheme.Spacing.sm) {
                 TextField(prompt, text: input)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+                    .keyboardType(.default)
                     .onSubmit { submit(input: input, add: add) }
                     .accessibilityIdentifier("blocklist-\(kind.rawValue)-field")
 
