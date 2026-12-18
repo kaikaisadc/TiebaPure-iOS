@@ -1,0 +1,103 @@
+name: Release IPA
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.4.16)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  DERIVED_DATA: /tmp/TiebaPureReleaseDerivedData
+
+jobs:
+  release-ipa:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Resolve release tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Build unsigned Release app
+        run: |
+          xcodebuild -project TiebaPure.xcodeproj -scheme TiebaPure \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$DERIVED_DATA" \
+            build CODE_SIGNING_ALLOWED=NO
+
+      - name: Verify release bundle
+        run: |
+          APP="$DERIVED_DATA/Build/Products/Release-iphoneos/TiebaPure.app"
+          test -d "$APP"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")" = 16.7
+          test "$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/PlugIns/TiebaPureOpenIn.appex/Info.plist")" = 16.7
+          load_commands="$(otool -l "$APP/TiebaPure" | awk '/cmd LC_LOAD/{command=$2} /SwiftData.framework/{print command}' | sort -u)"
+          test "$load_commands" = LC_LOAD_WEAK_DYLIB
+          test -f "$APP/PrivacyInfo.xcprivacy"
+          plutil -lint "$APP/PrivacyInfo.xcprivacy"
+          test -f "$APP/LICENSE"
+          test -f "$APP/SwiftProtobuf-Apache-2.0.txt"
+
+      - name: Package unsigned IPA
+        run: |
+          APP="$DERIVED_DATA/Build/Products/Release-iphoneos/TiebaPure.app"
+          STAGE_DIR="$RUNNER_TEMP/ipa-stage"
+          rm -rf "$STAGE_DIR"
+          mkdir -p "$STAGE_DIR/Payload"
+          cp -R "$APP" "$STAGE_DIR/Payload/TiebaPure.app"
+          IPA_NAME="TiebaPure-${RELEASE_TAG}-unsigned.ipa"
+          IPA_PATH="$RUNNER_TEMP/$IPA_NAME"
+          (cd "$STAGE_DIR" && zip -qry "$IPA_PATH" Payload)
+          SHA256="$(shasum -a 256 "$IPA_PATH" | awk '{print $1}')"
+          echo "IPA_NAME=$IPA_NAME" >> "$GITHUB_ENV"
+          echo "IPA_PATH=$IPA_PATH" >> "$GITHUB_ENV"
+          echo "IPA_SHA256=$SHA256" >> "$GITHUB_ENV"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat > "$RUNNER_TEMP/release-notes.md" <<EOF
+          ## 更新内容
+
+          - 将最低支持系统版本调整为 iOS `16.7`。
+          - 修复搜索框、输入吧名等中文输入框在系统键盘下无法正常切换中文的问题，并补全 `zh-Hans` 本地化配置。
+          - 统一内容提交默认设置：启用回复默认开启，与发帖、点赞保持一致。
+          - 设置页新增「存储与缓存」，支持查看图片缓存体积并一键清理。
+          - 「我的」页面新增「本地保存的帖子」快捷入口。
+          - 拆分巨型 Swift 文件以提升可维护性，版本号升级至 `1.4.16` (build `60`)。
+
+          ## 下载说明
+
+          \`${IPA_NAME}\` 为未签名 arm64 IPA，适用于本地自签或巨魔（TrollStore）安装。
+
+          - 最低支持系统：iOS \`16.7\`
+          - Commit：\`${GITHUB_SHA}\`
+          - SHA-256：\`${IPA_SHA256}\`
+          EOF
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$IPA_PATH" --clobber
+            gh release edit "$RELEASE_TAG" --title "TiebaPure-iOS ${RELEASE_TAG}" --notes-file "$RUNNER_TEMP/release-notes.md"
+          else
+            gh release create "$RELEASE_TAG" "$IPA_PATH" \
+              --title "TiebaPure-iOS ${RELEASE_TAG}" \
+              --notes-file "$RUNNER_TEMP/release-notes.md"
+          fi
