@@ -1390,6 +1390,20 @@ final class TiebaPureSmokeTests: XCTestCase {
         )
     }
 
+    func testTiebaImagePipelineReportsDiskCacheSizeAndClearsCaches() async {
+        let configuration = URLSessionConfiguration.ephemeral
+        let cache = URLCache(memoryCapacity: 1_024 * 1_024, diskCapacity: 4 * 1_024 * 1_024)
+        configuration.urlCache = cache
+        let pipeline = TiebaImagePipeline(configuration: configuration)
+
+        let initialSize = await pipeline.diskCacheSizeBytes()
+        XCTAssertGreaterThanOrEqual(initialSize, 0)
+
+        await pipeline.clearCaches()
+        let clearedSize = await pipeline.diskCacheSizeBytes()
+        XCTAssertEqual(clearedSize, 0)
+    }
+
     func testTiebaImageSourcePolicyKeepsThumbnailThenOriginalWithoutDuplicates() throws {
         let thumbnail = try XCTUnwrap(URL(string: "https://tiebapic.baidu.com/thumb.jpg"))
         let original = try XCTUnwrap(URL(string: "https://tiebapic.baidu.com/original.jpg"))

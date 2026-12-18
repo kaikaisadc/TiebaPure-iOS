@@ -136,6 +136,18 @@ struct MeView: View {
                     .accessibilityLabel(browsingHistoryAccessibilityLabel)
                     .accessibilityHint("查看本机保存的帖子浏览记录")
                     .accessibilityIdentifier("browsing-history-entry")
+
+                    Button {
+                        navigationPath.append(.savedThreads)
+                    } label: {
+                        Label("本地保存的帖子", systemImage: "internaldrive")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("本地保存的帖子")
+                    .accessibilityHint("查看和管理保存在这台设备上的完整帖子快照")
+                    .accessibilityIdentifier("saved-threads-entry")
                 }
 
                 Section("应用") {
@@ -237,6 +249,8 @@ struct MeView: View {
             ThreadFavoritesView(account: account, openThreadInParent: openThread)
         case .browsingHistory:
             BrowsingHistoryView(account: account, openThreadInParent: openThread)
+        case .savedThreads:
+            SavedThreadsView(account: account)
         case .settings:
             SettingsView(account: account)
         case .about:
@@ -309,6 +323,7 @@ enum MeNavigationRoute: Hashable {
     case followedUsers
     case threadFavorites
     case browsingHistory
+    case savedThreads
     case settings
     case about
     case thread(ReaderSplitThreadRoute)

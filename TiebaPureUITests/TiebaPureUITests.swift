@@ -1001,7 +1001,7 @@ final class TiebaPureUITests: XCTestCase {
         )
     }
 
-    func testReplySettingDefaultsOffEnablesRepliesAndPersistsAcrossRelaunch() {
+    func testReplySettingDefaultsOnDisablesRepliesAndPersistsAcrossRelaunch() {
         var app = launchApp(
             account: "loggedIn",
             additionalArguments: ["UITEST_RESET_CONTENT_SUBMISSION_RISK"]
@@ -1015,9 +1015,9 @@ final class TiebaPureUITests: XCTestCase {
 
         let repliesToggle = app.switches["settings-replies-enabled-toggle"]
         XCTAssertTrue(repliesToggle.waitForExistence(timeout: 5))
-        XCTAssertEqual(repliesToggle.value as? String, "0", "回帖设置必须默认关闭")
+        XCTAssertEqual(repliesToggle.value as? String, "1", "回帖设置应默认开启以与发帖、点赞保持一致")
         repliesToggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-        XCTAssertTrue(waitForSwitch(repliesToggle, value: "1"))
+        XCTAssertTrue(waitForSwitch(repliesToggle, value: "0"))
 
         app.terminate()
         app = launchApp(
@@ -1032,7 +1032,7 @@ final class TiebaPureUITests: XCTestCase {
 
         let persistedToggle = app.switches["settings-replies-enabled-toggle"]
         XCTAssertTrue(persistedToggle.waitForExistence(timeout: 5))
-        XCTAssertEqual(persistedToggle.value as? String, "1", "重启后应保留已开启的回帖设置")
+        XCTAssertEqual(persistedToggle.value as? String, "0", "重启后应保留已关闭的回帖设置")
     }
 
     func testDisabledPostingAndLikesHideWriteActionsButKeepEveryLikeCount() {

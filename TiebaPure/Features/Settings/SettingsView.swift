@@ -12,6 +12,9 @@ struct SettingsView: View {
     @State private var confirmsLogout = false
     @State private var isLoggingOut = false
     @State private var logoutErrorMessage: String?
+    @State private var imageCacheSizeBytes: Int = 0
+    @State private var confirmsClearCache = false
+    @State private var isClearingCache = false
 
     var body: some View {
         Form {
@@ -94,6 +97,32 @@ struct SettingsView: View {
                 Text("发帖和回帖使用非官方实验接口。开启并使用后，可能触发贴吧风控，造成内容被隐藏或删除、账号功能受限；极端情况下账号可能被冻结。请确认能够承担风险后再使用。关闭点赞后仍会显示点赞数量；设置和屏蔽规则仅保存在本机。")
             }
 
+            Section {
+                Button {
+                    confirmsClearCache = true
+                } label: {
+                    HStack(spacing: TiebaPureTheme.Spacing.sm) {
+                        Label("清理图片缓存", systemImage: "trash")
+                        Spacer(minLength: TiebaPureTheme.Spacing.sm)
+                        if isClearingCache {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Text(formattedCacheSize)
+                                .font(.subheadline.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .disabled(isClearingCache)
+                .accessibilityHint("清除本机缓存的图片和解码内存，不影响本地保存的帖子")
+                .accessibilityIdentifier("settings-clear-cache-button")
+            } header: {
+                Text("存储与缓存")
+            } footer: {
+                Text("仅清理图片缓存，不会删除本地保存的帖子、草稿、浏览历史或屏蔽规则。")
+            }
+
             if let account {
                 Section {
                     Toggle(isOn: automaticSignSelection) {
@@ -171,6 +200,22 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("设置")
+        .task {
+            await refreshImageCacheSize()
+        }
+        .confirmationDialog(
+            "清理图片缓存？",
+            isPresented: $confirmsClearCache,
+            titleVisibility: .visible
+        ) {
+            Button("清理缓存", role: .destructive) {
+                Task { await clearImageCache() }
+            }
+
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("会清除已缓存的图片文件并释放图片内存，不会影响本地保存的帖子。")
+        }
         .confirmationDialog(
             "退出登录？",
             isPresented: $confirmsLogout,
@@ -259,6 +304,23 @@ struct SettingsView: View {
             get: { contentSubmissionSettingsStore.likesEnabled },
             set: { contentSubmissionSettingsStore.setLikesEnabled($0) }
         )
+    }
+
+    private var formattedCacheSize: String {
+        ByteCountFormatter.string(fromByteCount: Int64(imageCacheSizeBytes), countStyle: .file)
+    }
+
+    @MainActor
+    private func refreshImageCacheSize() async {
+        imageCacheSizeBytes = await TiebaImagePipeline.shared.diskCacheSizeBytes()
+    }
+
+    @MainActor
+    private func clearImageCache() async {
+        isClearingCache = true
+        defer { isClearingCache = false }
+        await TiebaImagePipeline.shared.clearCaches()
+        await refreshImageCacheSize()
     }
 
     private func logOut() async {
